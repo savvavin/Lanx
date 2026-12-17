@@ -1,6 +1,7 @@
 from lanx.judge.runners.local import LocalRunner
 from lanx.judge.runners.models import RunLimits, RunStatus
 import pathlib
+import sys
 
 def test_run_sum_script():
     result = LocalRunner().run(pathlib.Path('examples/sum_two_numbers.py'), '2 3\n', RunLimits(2, 1024))
@@ -50,3 +51,24 @@ def test_run_limits_combined_output(tmp_path):
     result = LocalRunner().run(script_path, '', RunLimits(2, 8))
     assert result.status == RunStatus.OUTPUT_LIMIT
     assert len(result.stdout.encode('utf-8')) + len(result.stderr.encode('utf-8')) <= 8
+
+
+def test_run_accepts_output_at_limit(tmp_path):
+    script_path = tmp_path / 'atlimit.py'
+    script_text = 'import sys\nprint("abc")\nprint("123", file=sys.stderr)\n'
+    script_path.write_text(script_text, encoding='utf-8')
+    result = LocalRunner().run(script_path, '', RunLimits(2, 8))
+    assert result.status == RunStatus.EXITED
+    assert result.exit_code == 0
+    assert result.stdout == 'abc\n'
+    assert result.stderr == '123\n'
+
+
+def test_run_reports_start_failure(tmp_path, monkeypatch):
+    path = tmp_path / 'missing_python'
+    monkeypatch.setattr(sys, 'executable', str(path))
+    result = LocalRunner().run(pathlib.Path('examples/sum_two_numbers.py'), '2 3\n', RunLimits(2, 1024))
+    assert result.status == RunStatus.SYSTEM_ERROR
+    assert result.exit_code is None
+    assert result.stdout == ''
+    assert result.stderr == ''
