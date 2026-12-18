@@ -33,4 +33,5 @@ class RunResult:
     wall_time_ms: float
     peak_memory_kb: int | None
     diagnostic: str | None
+    stdout_bytes: bytes | None = None
 

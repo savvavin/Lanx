@@ -9,6 +9,7 @@ def test_run_sum_script():
     assert result.exit_code == 0
     assert result.stdout == '5\n'
     assert result.stderr == ''
+    assert result.stdout_bytes == b'5\n'
 
 
 def test_run_preserves_output_on_timeout(tmp_path):
@@ -72,3 +73,13 @@ def test_run_reports_start_failure(tmp_path, monkeypatch):
     assert result.exit_code is None
     assert result.stdout == ''
     assert result.stderr == ''
+
+
+def test_run_preserves_invalid_stdout_bytes(tmp_path):
+    script_path = tmp_path / 'inv_bytes.py'
+    script_text = 'import sys\nsys.stdout.buffer.write(bytes([255]))\n'
+    script_path.write_text(script_text, encoding='utf-8')
+    result = LocalRunner().run(script_path, '', RunLimits(2, 1024))
+    assert result.status == RunStatus.EXITED
+    assert result.stdout == '\ufffd'
+    assert result.stdout_bytes == bytes([255])

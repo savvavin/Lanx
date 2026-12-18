@@ -67,4 +67,4 @@ class LocalRunner:
             return RunResult(status=RunStatus.TIMEOUT, exit_code=None, stdout=(error.stdout or b'').decode('utf-8', errors='replace'), stderr=(error.stderr or b'').decode('utf-8', errors='replace'), wall_time_ms=wall_time_ms, peak_memory_kb=None, diagnostic='time limit exceeded')
         finish = perf_counter()
         wall_time_ms = (finish - start) * 1000
-        return RunResult(status=RunStatus.EXITED, exit_code=process.returncode, stdout=stdout.decode('utf-8', errors='replace'), stderr=stderr.decode('utf-8', errors='replace'), wall_time_ms=wall_time_ms, peak_memory_kb=None, diagnostic=None)
+        return RunResult(status=RunStatus.EXITED, exit_code=process.returncode, stdout=stdout.decode('utf-8', errors='replace'), stderr=stderr.decode('utf-8', errors='replace'), wall_time_ms=wall_time_ms, peak_memory_kb=None, diagnostic=None, stdout_bytes=bytes(stdout))
