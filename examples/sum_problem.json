@@ -1,0 +1,15 @@
+{
+    "title": "Sum of two numbers",
+    "test_cases": [
+        {
+            "number": 1,
+            "stdin": "2 3\n",
+            "expected_stdout": "5\n"
+        },
+        {
+            "number": 2,
+            "stdin": "-5 5\n",
+            "expected_stdout": "0\n"
+        }
+    ]
+}
