@@ -2,6 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 from math import isfinite
 
+
 @dataclass
 class RunLimits:
     timeout_seconds: float
