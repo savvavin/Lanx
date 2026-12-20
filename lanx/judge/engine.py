@@ -9,7 +9,8 @@ _MAX_SOURCE_BYTES = 64 * 1024
 _RUN_FAILURE_VERDICTS = {
     RunStatus.TIMEOUT: Verdict.TL,
     RunStatus.OUTPUT_LIMIT: Verdict.OL,
-    RunStatus.SYSTEM_ERROR: Verdict.SE
+    RunStatus.SYSTEM_ERROR: Verdict.SE,
+    RunStatus.MEMORY_LIMIT: Verdict.ML
 }
 
 

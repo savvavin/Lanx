@@ -22,6 +22,7 @@ class RunStatus(Enum):
     TIMEOUT = "timeout"
     OUTPUT_LIMIT = "output_limit"
     SYSTEM_ERROR = "system_error"
+    MEMORY_LIMIT = "memory_limit"
 
 
 @dataclass

@@ -65,7 +65,8 @@ def test_judge_stops_at_first_wrong_answer():
     (RunStatus.TIMEOUT, -9, Verdict.TL),
     (RunStatus.OUTPUT_LIMIT, -9, Verdict.OL),
     (RunStatus.EXITED, 1, Verdict.RE),
-    (RunStatus.SYSTEM_ERROR, None, Verdict.SE)
+    (RunStatus.SYSTEM_ERROR, None, Verdict.SE),
+    (RunStatus.MEMORY_LIMIT, 137, Verdict.ML)
 ])
 def test_judge_classifies_failed_run(status, exit_code, expected_verdict):
     test = Case(number=1, stdin='2 3\n', expected_stdout='5\n')

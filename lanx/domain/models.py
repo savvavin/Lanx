@@ -29,6 +29,7 @@ class Verdict(Enum):
     CE = 'CE'
     OL = 'OL'
     SE = 'SE'
+    ML = 'ML'
 
 
 @dataclass(frozen=True)
