@@ -7,6 +7,7 @@ from lanx.judge.checkers.token import TokenChecker
 from lanx.judge.engine import Judge
 from lanx.judge.runners.local import LocalRunner
 from lanx.judge.runners.models import RunLimits
+from lanx.judge.runners.docker import DockerRunner
 
 
 def load_problem(path: Path) -> Problem:
@@ -27,13 +28,18 @@ def main():
     parser = argparse.ArgumentParser(description="Check local Python solution")
     parser.add_argument("problem", type=Path)
     parser.add_argument("solution", type=Path)
+    parser.add_argument('--runner', choices=('local', 'docker'), default='local')
     args = parser.parse_args()
     try:
         problem = load_problem(args.problem)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.error(f'cannot load problem: {error}')
     submission = Submission(script_path=args.solution)
-    judge = Judge(runner=LocalRunner(), checker=TokenChecker())
+    if args.runner == 'docker':
+        runner = DockerRunner()
+    else:
+        runner = LocalRunner()
+    judge = Judge(runner=runner, checker=TokenChecker())
     limits = RunLimits(2, 1024 * 1024)
     result = judge.evaluate(problem, submission, limits)
     print(f'verdict={result.verdict.value}')
