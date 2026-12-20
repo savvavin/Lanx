@@ -16,12 +16,14 @@ class NeverCalledChecker:
 class FixedResultRunner:
     def __init__(self):
         self.inputs = []
+        self.timeouts = []
         self.status = RunStatus.EXITED
         self.exit_code = 0
 
 
     def run(self, script_path, stdin, limits):
         self.inputs.append(stdin)
+        self.timeouts.append(limits.timeout_seconds)
         return RunResult(
             status=self.status,
             exit_code=self.exit_code,
@@ -108,3 +110,39 @@ def test_judge_rejects_empty_test_set():
     assert result.verdict == Verdict.SE
     assert result.passed_tests == 0
     assert runner.inputs == []
+
+
+@pytest.mark.parametrize(
+    'count, expected_verdict, expected_calls',
+    [(20, Verdict.OK, 20), (21, Verdict.SE, 0)]
+)
+def test_judge_limits_test_count(count, expected_verdict, expected_calls):
+    cases = []
+    for num in range(1, count + 1):
+        cases.append(Case(number=num, stdin='2 3\n', expected_stdout='5\n'))
+    problem = Problem(title='Multiple cases', test_cases=tuple(cases))
+    submission = Submission(Path('examples/sum_two_numbers.py'))
+    runner = FixedResultRunner()
+    judge = Judge(runner, ExactChecker())
+    result = judge.evaluate(problem, submission, RunLimits(2, 1024))
+    assert result.verdict == expected_verdict
+    assert len(runner.inputs) == expected_calls
+
+
+@pytest.mark.parametrize(
+    'now, expected_timeout, expected_verdict',
+    [(101.0, 2.0, Verdict.TL), (219.5, 0.5, Verdict.SE)]
+)
+def test_judge_distinguished_attempt_timeout(monkeypatch, now, expected_timeout, expected_verdict):
+    ticks = iter([100.0, now])
+    monkeypatch.setattr('lanx.judge.engine.perf_counter', lambda: next(ticks, now))
+    test = Case(number=1, stdin='2 3\n', expected_stdout='5\n')
+    problem = Problem(title='Test distinguish', test_cases=(test,))
+    submission = Submission(Path('examples/sum_two_numbers.py'))
+    runner = FixedResultRunner()
+    runner.status = RunStatus.TIMEOUT
+    runner.exit_code = None
+    judge = Judge(runner, NeverCalledChecker())
+    result = judge.evaluate(problem, submission, RunLimits(2, 1024))
+    assert result.verdict == expected_verdict
+    assert runner.timeouts == [expected_timeout]
