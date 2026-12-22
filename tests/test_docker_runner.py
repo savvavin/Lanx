@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import pytest
 import subprocess
+import json
 
 from lanx.judge.runners.docker import DockerRunner
 from lanx.judge.runners.models import RunLimits, RunStatus
@@ -78,3 +79,16 @@ def test_docker_runner_reports_memory_limit(recorded_runner, tmp_path):
     assert result.status == RunStatus.MEMORY_LIMIT
     assert result.stdout_bytes == b'allocating\n'
     assert_container_removed(created_ids)
+
+
+def test_docker_runner_configures_isolation():
+    runner = DockerRunner()
+    with runner._container(Path('examples/sum_two_numbers.py')) as container_id:
+        raw = subprocess.check_output(['docker', 'container', 'inspect', container_id], text=True, timeout=5)
+        info = json.loads(raw)[0]
+        host = info['HostConfig']
+        assert host['NetworkMode'] == 'none'
+        assert info['Config']['User'] == '10001:10001'
+        assert host['ReadonlyRootfs'] is True
+        mounts = [(mount['Type'], mount['Destination'], mount['RW']) for mount in info['Mounts']]
+        assert mounts == [('bind', '/solution.py', False)]
