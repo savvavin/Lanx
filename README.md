@@ -41,11 +41,11 @@ from lanx.judge.runners.models import RunLimits
 
 DockerRunner предназначен для доверенных скриптов в закрытой учебной среде.
 
-`docker build -t lanx-runner:local docker/runner`
-
-`.venv/bin/python -m lanx.judge.cli --runner docker examples/sum_problem.json examples/sum_two_numbers.py`
-
-`LANX_TEST_DOCKER=1 .venv/bin/python -m pytest -q tests/test_docker_runner.py`
+```
+docker build -t lanx-runner:local docker/runner
+.venv/bin/python -m lanx.judge.cli --runner docker examples/sum_problem.json examples/sum_two_numbers.py
+LANX_TEST_DOCKER=1 .venv/bin/python -m pytest -q tests/test_docker_runner.py
+```
 
 Первая команда собирает образ, вторая проверяет пример через DockerRunner, третья запускает тесты на настоящем Docker. Штатный результат примера -- `'OK'` и два пройденных теста.
 
@@ -55,17 +55,23 @@ DockerRunner предназначен для доверенных скрипто
 
 После аварийного завершения Python сначала нужно получить список контейнеров с меткой LANX:
 
-`docker container ls --all --filter 'label=lanx.runner=docker'`
+```
+docker container ls --all --filter 'label=lanx.runner=docker'
+```
 
 Увидим и завершившиеся, и работающие контейнеры. По списку администратор выбирает конкретный ID и проверяет, что соответствующая проверка уже завершилась или была прервана.
 
 Если контейнер остановлен:
 
-`docker container rm ID_КОНТЕЙНЕРА`
+```
+docker container rm ID_КОНТЕЙНЕРА
+```
 
 Если контейнер еще работает и подтверждено, что соответствующая проверка прервана:
 
-`docker container rm --force ID_КОНТЕЙНЕРА`
+```
+docker container rm --force ID_КОНТЕЙНЕРА
+```
 
 ID_КОНТЕЙНЕРА заменить на конкретное ID из таблицы. После удаления можно повторить команду списка.
 
