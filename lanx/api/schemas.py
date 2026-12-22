@@ -12,3 +12,16 @@ class ProblemCreate(BaseModel):
 class ProblemResponse(ProblemCreate):
     id: UUID
     status: Literal['draft'] = 'draft'
+
+
+class SubmissionCreate(BaseModel):
+    problem_id: UUID
+    language: Literal['python']
+    source_code: str = Field(min_length=1)
+
+
+class SubmissionAccepted(BaseModel):
+    submission_id: UUID
+    judgement_id: UUID
+    status: Literal['QUEUED'] = 'QUEUED'
+    verdict: None = None
