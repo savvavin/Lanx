@@ -9,9 +9,13 @@ from typing import BinaryIO
 from tempfile import TemporaryFile
 from time import perf_counter
 import json
+from threading import BoundedSemaphore
 
 from lanx.judge.runners.models import RunLimits, RunResult, RunStatus
 from lanx.judge.runners.streams import CapturedOutput, capture_output
+
+
+_CONTAINER_SLOTS = BoundedSemaphore(2)
 
 
 def _stage_script(script_path: Path, staging_dir: Path) -> Path:
@@ -62,14 +66,20 @@ class DockerRunner:
 
     @contextmanager
     def _container(self, script_path: Path) -> Iterator[str]:
-        with TemporaryDirectory(prefix='lanx-run-') as directory:
-            staged_path = _stage_script(script_path, Path(directory))
-            container_ref = f'lanx-run-{uuid4().hex}'
-            try:
-                container_ref = self._create_container(staged_path, container_ref)
-                yield container_ref
-            finally:
-                self._remove_container(container_ref)
+        try_slot = _CONTAINER_SLOTS.acquire(blocking=False)
+        if try_slot is False:
+            raise RuntimeError('Docker runner is at capacity')
+        try:
+            with TemporaryDirectory(prefix='lanx-run-') as directory:
+                staged_path = _stage_script(script_path, Path(directory))
+                container_ref = f'lanx-run-{uuid4().hex}'
+                try:
+                    container_ref = self._create_container(staged_path, container_ref)
+                    yield container_ref
+                finally:
+                    self._remove_container(container_ref)
+        finally:
+            _CONTAINER_SLOTS.release()
 
 
     def _start_container(self, container_id: str, stdin_file: BinaryIO) -> subprocess.Popen[bytes]:
