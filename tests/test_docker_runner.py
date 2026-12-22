@@ -90,5 +90,7 @@ def test_docker_runner_configures_isolation():
         assert host['NetworkMode'] == 'none'
         assert info['Config']['User'] == '10001:10001'
         assert host['ReadonlyRootfs'] is True
+        assert host['IpcMode'] == 'private'
+        assert host['ShmSize'] == 16 * 1024 * 1024
         mounts = [(mount['Type'], mount['Destination'], mount['RW']) for mount in info['Mounts']]
         assert mounts == [('bind', '/solution.py', False)]

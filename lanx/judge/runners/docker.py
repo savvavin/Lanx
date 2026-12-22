@@ -30,6 +30,7 @@ class DockerRunner:
     def _create_command(self, script_path: Path, container_name: str) -> list[str]:
         return ['docker', 'container', 'create',
                   '-i', '--network=none', '--read-only',
+                  '--ipc=private', '--shm-size=16m',
                   '--cgroupns=private', '--cpus=1',
                   '--memory=128m', '--memory-swap=128m', '--pids-limit=32',
                   '--cap-drop=ALL', '--security-opt=no-new-privileges=true',
