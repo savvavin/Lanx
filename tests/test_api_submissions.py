@@ -16,7 +16,11 @@ def test_create_and_get_submission():
         submission_id = data['submission_id']
         response = client.get(f'/submissions/{submission_id}')
         assert response.status_code == 200
-        assert response.json() == data
+        result = response.json()
+        assert result['submission_id'] == data['submission_id']
+        assert result['judgement_id'] == data['judgement_id']
+        assert result['status'] == 'FINISHED'
+        assert result['verdict'] == 'OK'
 
 
 def test_create_submission_for_missing_problem_returns_404():

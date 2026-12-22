@@ -2,6 +2,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from uuid import UUID
 from typing import Literal
 
+from lanx.domain.models import Verdict
+
 
 class ProblemCreate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -25,3 +27,10 @@ class SubmissionAccepted(BaseModel):
     judgement_id: UUID
     status: Literal['QUEUED'] = 'QUEUED'
     verdict: None = None
+
+
+class SubmissionStatusResponse(BaseModel):
+    submission_id: UUID
+    judgement_id: UUID
+    status: Literal['QUEUED', 'FINISHED']
+    verdict: Verdict | None = None
