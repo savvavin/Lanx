@@ -1,0 +1,38 @@
+from uuid import UUID, uuid4
+from datetime import datetime
+from sqlalchemy import String, DateTime, func, ForeignKey, Text, UniqueConstraint, CheckConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Problem(Base):
+    __tablename__ = 'problems'
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    status: Mapped[str] = mapped_column(String(16), server_default='draft')
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (CheckConstraint("status IN ('draft', 'published', 'archived')", name='ck_problems_status'),)
+
+
+class ProblemVersion(Base):
+    __tablename__ = 'problem_versions'
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    problem_id: Mapped[UUID] = mapped_column(ForeignKey('problems.id'))
+    version: Mapped[int] = mapped_column()
+    title: Mapped[str] = mapped_column(String(200))
+    statement: Mapped[str] = mapped_column(Text)
+    input_format: Mapped[str | None] = mapped_column(Text)
+    output_format: Mapped[str | None] = mapped_column(Text)
+    time_limit_ms: Mapped[int] = mapped_column(server_default='2000')
+    memory_limit_kb: Mapped[int] = mapped_column(server_default='131072')
+    output_limit_bytes: Mapped[int] = mapped_column(server_default='1048576')
+    checker_type: Mapped[str] = mapped_column(String(16), server_default='token')
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    __table_args__ = (UniqueConstraint('problem_id', 'version', name='uq_problem_versions_problem_id_version'),
+                      CheckConstraint('version > 0', name='ck_problem_versions_version_positive'),
+                      CheckConstraint('time_limit_ms > 0', name='ck_problem_versions_time_limit_ms_positive'),
+                      CheckConstraint('memory_limit_kb > 0', name='ck_problem_versions_memory_limit_kb_positive'),
+                      CheckConstraint('output_limit_bytes > 0', name='ck_problem_versions_output_limit_bytes_positive'),
+                      CheckConstraint("checker_type IN ('token', 'exact')", name='ck_problem_versions_checker_type'))
