@@ -61,4 +61,34 @@ class Submission(Base):
     source_code: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     __table_args__ = (ForeignKeyConstraint(['problem_id', 'initial_problem_version_id'], ['problem_versions.problem_id', 'problem_versions.id'],
-                                           name='fk_submissions_initial_problem_version'),)
+                                           name='fk_submissions_initial_problem_version'),
+                        UniqueConstraint('problem_id', 'id', name='uq_submissions_problem_id_id'))
+
+
+class Judgement(Base):
+    __tablename__ = 'judgements'
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    problem_id: Mapped[UUID] = mapped_column()
+    submission_id: Mapped[UUID] = mapped_column()
+    problem_version_id: Mapped[UUID] = mapped_column()
+    status: Mapped[str] = mapped_column(String(16), server_default='QUEUED')
+    verdict: Mapped[str | None] = mapped_column(String(8))
+    technical_attempts: Mapped[int] = mapped_column(server_default='0')
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    execution_token: Mapped[UUID | None] = mapped_column()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    runtime_ms: Mapped[float | None] = mapped_column()
+    memory_kb: Mapped[int | None] = mapped_column()
+    passed_tests: Mapped[int] = mapped_column(server_default='0')
+    first_failed_test: Mapped[int | None] = mapped_column()
+    __table_args__ = (ForeignKeyConstraint(['problem_id', 'submission_id'], ['submissions.problem_id', 'submissions.id'], name='fk_judgements_submission'),
+                      ForeignKeyConstraint(['problem_id', 'problem_version_id'], ['problem_versions.problem_id', 'problem_versions.id'], name='fk_judgements_problem_version'),
+                      CheckConstraint("status IN ('QUEUED', 'RUNNING', 'FINISHED')", name='ck_judgements_status'),
+                      CheckConstraint("verdict IN ('OK', 'WA', 'TL', 'ML', 'RE', 'CE', 'OL', 'SE')", name='ck_judgements_verdict'),
+                      CheckConstraint("(status = 'FINISHED') = (verdict IS NOT NULL)", name='ck_judgements_status_verdict'),
+                      CheckConstraint('technical_attempts >= 0', name='ck_judgements_technical_attempts_nonnegative'),
+                      CheckConstraint('runtime_ms >= 0', name='ck_judgements_runtime_ms_nonnegative'),
+                      CheckConstraint('memory_kb >= 0', name='ck_judgements_memory_kb_nonnegative'),
+                      CheckConstraint('passed_tests >= 0', name='ck_judgements_passed_tests_nonnegative'),
+                      CheckConstraint('first_failed_test > 0', name='ck_judgements_first_failed_test_positive'))
