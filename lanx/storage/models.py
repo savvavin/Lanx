@@ -36,3 +36,15 @@ class ProblemVersion(Base):
                       CheckConstraint('memory_limit_kb > 0', name='ck_problem_versions_memory_limit_kb_positive'),
                       CheckConstraint('output_limit_bytes > 0', name='ck_problem_versions_output_limit_bytes_positive'),
                       CheckConstraint("checker_type IN ('token', 'exact')", name='ck_problem_versions_checker_type'))
+
+
+class ProblemTest(Base):
+    __tablename__ = 'tests'
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    problem_version_id: Mapped[UUID] = mapped_column(ForeignKey('problem_versions.id'))
+    position: Mapped[int] = mapped_column()
+    input_data: Mapped[str] = mapped_column(Text)
+    expected_output: Mapped[str] = mapped_column(Text)
+    is_sample: Mapped[bool] = mapped_column(server_default='false')
+    __table_args__ = (UniqueConstraint('problem_version_id', 'position', name='uq_tests_problem_version_id_position'),
+                      CheckConstraint('position > 0', name='ck_tests_position_positive'))
