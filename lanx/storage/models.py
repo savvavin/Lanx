@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 from datetime import datetime
-from sqlalchemy import String, DateTime, func, ForeignKey, Text, UniqueConstraint, CheckConstraint, ForeignKeyConstraint
+from sqlalchemy import String, DateTime, func, ForeignKey, Text, UniqueConstraint, CheckConstraint, ForeignKeyConstraint, Index
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -67,7 +67,9 @@ class Submission(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     __table_args__ = (ForeignKeyConstraint(['problem_id', 'initial_problem_version_id'], ['problem_versions.problem_id', 'problem_versions.id'],
                                            name='fk_submissions_initial_problem_version'),
-                        UniqueConstraint('problem_id', 'id', name='uq_submissions_problem_id_id'))
+                        UniqueConstraint('problem_id', 'id', name='uq_submissions_problem_id_id'),
+                        Index('ix_submissions_user_created_id', 'user_id', 'created_at', 'id'),
+                        Index('ix_submissions_problem_created_id', 'problem_id', 'created_at', 'id'))
 
 
 class Judgement(Base):
