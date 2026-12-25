@@ -94,12 +94,14 @@ class Judgement(Base):
                       CheckConstraint("status IN ('QUEUED', 'RUNNING', 'FINISHED')", name='ck_judgements_status'),
                       CheckConstraint("verdict IN ('OK', 'WA', 'TL', 'ML', 'RE', 'CE', 'OL', 'SE')", name='ck_judgements_verdict'),
                       CheckConstraint("(status = 'FINISHED') = (verdict IS NOT NULL)", name='ck_judgements_status_verdict'),
+                      CheckConstraint("status <> 'RUNNING' OR (lease_until IS NOT NULL AND execution_token IS NOT NULL)", name='ck_judgements_running_lease_token'),
                       CheckConstraint('technical_attempts >= 0', name='ck_judgements_technical_attempts_nonnegative'),
                       CheckConstraint('runtime_ms >= 0', name='ck_judgements_runtime_ms_nonnegative'),
                       CheckConstraint('memory_kb >= 0', name='ck_judgements_memory_kb_nonnegative'),
                       CheckConstraint('passed_tests >= 0', name='ck_judgements_passed_tests_nonnegative'),
                       CheckConstraint('first_failed_test > 0', name='ck_judgements_first_failed_test_positive'),
-                      UniqueConstraint('problem_version_id', 'id', name='uq_judgements_problem_version_id_id'))
+                      UniqueConstraint('problem_version_id', 'id', name='uq_judgements_problem_version_id_id'),
+                      Index('ix_judgements_status_lease_until_id', 'status', 'lease_until', 'id'))
 
 
 class TestResult(Base):
