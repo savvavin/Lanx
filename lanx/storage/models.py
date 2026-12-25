@@ -1,6 +1,6 @@
 from uuid import UUID, uuid4
 from datetime import datetime
-from sqlalchemy import String, DateTime, func, ForeignKey, Text, UniqueConstraint, CheckConstraint
+from sqlalchemy import String, DateTime, func, ForeignKey, Text, UniqueConstraint, CheckConstraint, ForeignKeyConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -31,6 +31,7 @@ class ProblemVersion(Base):
     checker_type: Mapped[str] = mapped_column(String(16), server_default='token')
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     __table_args__ = (UniqueConstraint('problem_id', 'version', name='uq_problem_versions_problem_id_version'),
+                      UniqueConstraint('problem_id', 'id', name='uq_problem_versions_problem_id_id'),
                       CheckConstraint('version > 0', name='ck_problem_versions_version_positive'),
                       CheckConstraint('time_limit_ms > 0', name='ck_problem_versions_time_limit_ms_positive'),
                       CheckConstraint('memory_limit_kb > 0', name='ck_problem_versions_memory_limit_kb_positive'),
@@ -48,3 +49,16 @@ class ProblemTest(Base):
     is_sample: Mapped[bool] = mapped_column(server_default='false')
     __table_args__ = (UniqueConstraint('problem_version_id', 'position', name='uq_tests_problem_version_id_position'),
                       CheckConstraint('position > 0', name='ck_tests_position_positive'))
+
+
+class Submission(Base):
+    __tablename__ = 'submissions'
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column()
+    problem_id: Mapped[UUID] = mapped_column()
+    initial_problem_version_id: Mapped[UUID] = mapped_column()
+    language: Mapped[str] = mapped_column(String(32))
+    source_code: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    __table_args__ = (ForeignKeyConstraint(['problem_id', 'initial_problem_version_id'], ['problem_versions.problem_id', 'problem_versions.id'],
+                                           name='fk_submissions_initial_problem_version'),)
