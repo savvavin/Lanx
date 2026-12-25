@@ -48,7 +48,8 @@ class ProblemTest(Base):
     expected_output: Mapped[str] = mapped_column(Text)
     is_sample: Mapped[bool] = mapped_column(server_default='false')
     __table_args__ = (UniqueConstraint('problem_version_id', 'position', name='uq_tests_problem_version_id_position'),
-                      CheckConstraint('position > 0', name='ck_tests_position_positive'))
+                      CheckConstraint('position > 0', name='ck_tests_position_positive'),
+                      UniqueConstraint('problem_version_id', 'id', name='uq_tests_problem_version_id_id'))
 
 
 class Submission(Base):
@@ -91,4 +92,22 @@ class Judgement(Base):
                       CheckConstraint('runtime_ms >= 0', name='ck_judgements_runtime_ms_nonnegative'),
                       CheckConstraint('memory_kb >= 0', name='ck_judgements_memory_kb_nonnegative'),
                       CheckConstraint('passed_tests >= 0', name='ck_judgements_passed_tests_nonnegative'),
-                      CheckConstraint('first_failed_test > 0', name='ck_judgements_first_failed_test_positive'))
+                      CheckConstraint('first_failed_test > 0', name='ck_judgements_first_failed_test_positive'),
+                      UniqueConstraint('problem_version_id', 'id', name='uq_judgements_problem_version_id_id'))
+
+
+class TestResult(Base):
+    __tablename__ = 'test_results'
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    problem_version_id: Mapped[UUID] = mapped_column()
+    judgement_id: Mapped[UUID] = mapped_column()
+    test_id: Mapped[UUID] = mapped_column()
+    verdict: Mapped[str] = mapped_column(String(8))
+    runtime_ms: Mapped[float | None] = mapped_column()
+    memory_kb: Mapped[int | None] = mapped_column()
+    __table_args__ = (ForeignKeyConstraint(['problem_version_id', 'judgement_id'], ['judgements.problem_version_id', 'judgements.id'], name='fk_test_results_judgement'),
+                      ForeignKeyConstraint(['problem_version_id', 'test_id'], ['tests.problem_version_id', 'tests.id'], name='fk_test_results_test'),
+                      UniqueConstraint('judgement_id', 'test_id', name='uq_test_results_judgement_id_test_id'),
+                      CheckConstraint("verdict IN ('OK', 'WA', 'TL', 'ML', 'RE', 'CE', 'OL', 'SE')", name='ck_test_results_verdict'),
+                      CheckConstraint('runtime_ms >= 0', name='ck_test_results_runtime_ms_nonnegative'),
+                      CheckConstraint('memory_kb >= 0', name='ck_test_results_memory_kb_nonnegative'))
