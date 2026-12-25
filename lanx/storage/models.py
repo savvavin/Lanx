@@ -11,9 +11,13 @@ class Base(DeclarativeBase):
 class Problem(Base):
     __tablename__ = 'problems'
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    author_id: Mapped[UUID] = mapped_column()
+    current_published_version_id: Mapped[UUID | None] = mapped_column()
     status: Mapped[str] = mapped_column(String(16), server_default='draft')
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    __table_args__ = (CheckConstraint("status IN ('draft', 'published', 'archived')", name='ck_problems_status'),)
+    __table_args__ = (CheckConstraint("status IN ('draft', 'published', 'archived')", name='ck_problems_status'),
+                      CheckConstraint("status <> 'published' OR current_published_version_id IS NOT NULL", name='ck_problems_published_version_required'),
+                      ForeignKeyConstraint(['id', 'current_published_version_id'], ['problem_versions.problem_id', 'problem_versions.id'], name='fk_problems_current_published_version', use_alter=True))
 
 
 class ProblemVersion(Base):
